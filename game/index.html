@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emberfall Duel · 余烬决斗</title>
+<style>
+:root{
+--bg:#0b0714; --panel:rgba(28,18,44,.82); --panel2:rgba(42,26,62,.72);
+--line:rgba(255,190,110,.28); --gold:#f5c86b; --gold2:#ff9d45;
+--text:#f6ead8; --muted:#c9b8a3; --red:#ff5d5d; --green:#7ee08a;
+--blue:#62c7ff; --purple:#b98cff;
+--shadow:0 18px 50px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{min-height:100%;}
+body{
+font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+color:var(--text); overflow-x:hidden;
+background:
+radial-gradient(1100px 520px at 50% -8%, rgba(255,122,40,.34), transparent 62%),
+radial-gradient(900px 600px at 88% 108%, rgba(124,58,237,.34), transparent 60%),
+radial-gradient(760px 520px at 6% 92%, rgba(190,24,60,.26), transparent 60%),
+linear-gradient(165deg,#160a26 0%, #0b0714 46%, #1c0b18 100%);
+background-attachment:fixed;
+}
+body::before{
+content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+background:
+repeating-linear-gradient(115deg, transparent 0 46px, rgba(255,255,255,.014) 46px 47px),
+radial-gradient(ellipse at 50% 42%, transparent 40%, rgba(0,0,0,.5) 100%);
+}
+#embers{position:fixed; inset:0; z-index:1; pointer-events:none;}
+#app{position:relative; z-index:2; max-width:1280px; margin:0 auto; padding:18px 18px 26px;}
+.hidden{display:none!important;}
+button{font-family:inherit; cursor:pointer;}
+::selection{background:rgba(255,157,69,.45);}
+
+/* ---------- 通用卡牌 ---------- */
+.card{
+position:relative; width:138px; height:192px; flex:0 0 auto; border-radius:14px;
+padding:8px 8px 7px; text-align:left; color:var(--text);
+background:linear-gradient(160deg,#3a2456,#1d1233 58%,#2a1530);
+border:2px solid rgba(245,200,107,.55);
+box-shadow:0 10px 26px rgba(0,0,0,.55), inset 0 0 0 3px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18);
+transition:transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+display:flex; flex-direction:column;
+}
+.card::after{
+content:""; position:absolute; inset:4px; border-radius:10px; pointer-events:none;
+border:1px solid rgba(255,220,160,.22);
+}
+.card.rarity-rare{border-color:rgba(98,199,255,.75); background:linear-gradient(160deg,#1d3a5e,#141b38 58%,#1c1440);}
+.card.rarity-epic{border-color:rgba(185,140,255,.85); background:linear-gradient(160deg,#452266,#22103f 58%,#33103d);}
+.card.rarity-legend{border-color:#ffd97a; background:linear-gradient(160deg,#6b3a12,#2c1608 55%,#3d1c0d);
+box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 22px rgba(255,170,60,.35), inset 0 0 0 3px rgba(0,0,0,.35);}
+.card>.cost{
+position:absolute; top:-9px; left:-9px; width:34px; height:34px; z-index:3;
+display:grid; place-items:center; font-weight:900; font-size:17px; color:#fff;
+background:radial-gradient(circle at 34% 30%, #bfe9ff, #2f9be8 55%, #155e9e);
+border:2px solid #d9f3ff; border-radius:50% 50% 50% 8px; transform:rotate(-8deg);
+box-shadow:0 4px 12px rgba(0,0,0,.5), 0 0 12px rgba(98,199,255,.55);
+text-shadow:0 1px 2px rgba(0,0,0,.6);
+}
+.card>.cname{
+font-family:Georgia,"Times New Roman","Songti SC",serif; font-weight:700; font-size:14.5px;
+letter-spacing:.4px; padding:1px 2px 5px 22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+text-shadow:0 2px 4px rgba(0,0,0,.7);
+}
+.card>.art{
+height:74px; border-radius:9px; display:grid; place-items:center; font-size:46px; line-height:1;
+background:
+radial-gradient(circle at 50% 78%, rgba(255,140,50,.5), transparent 62%),
+radial-gradient(circle at 50% 30%, rgba(255,230,180,.28), transparent 55%),
+linear-gradient(180deg,#241243,#120a24);
+border:1px solid rgba(255,210,150,.3);
+box-shadow:inset 0 -14px 22px rgba(0,0,0,.55);
+text-shadow:0 6px 16px rgba(0,0,0,.65);
+}
+.card>.ctype{font-size:10.5px; letter-spacing:2px; color:var(--gold); text-align:center; padding:4px 0 2px;}
+.card>.cdesc{
+flex:1; font-size:11.5px; line-height:1.45; color:#efe0c8; text-align:center;
+padding:2px 5px 16px; display:flex; align-items:flex-start; justify-content:center;
+}
+.card>.badge{
+position:absolute; bottom:-8px; width:32px; height:32px; z-index:3; display:grid; place-items:center;
+font-weight:900; font-size:16px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.65);
+border:2px solid rgba(255,255,255,.85); box-shadow:0 4px 12px rgba(0,0,0,.5);
+}
+.card>.atk{left:-8px; border-radius:8px 50% 50% 50%;
+background:radial-gradient(circle at 34% 30%, #ffd98a, #f59e0b 55%, #b45309);}
+.card>.hp{right:-8px; border-radius:50% 8px 50% 50%;
+background:radial-gradient(circle at 34% 30%, #ffb3b3, #ef4444 55%, #991b1b);}
+.card>.hp.hurt{color:#ffe08a;}
+.card.spell>.badge{border-radius:50%; background:radial-gradient(circle at 34% 30%,#e6ccff,#9333ea 58%,#581c87);}
+.kw{color:#ffd97a; font-weight:700; white-space:nowrap;}
+
+/* ---------- 标题屏 ---------- */
+#screen-title{text-align:center; padding-top:26px;}
+.eyebrow{letter-spacing:6px; font-size:12px; color:var(--gold); text-transform:uppercase; opacity:.92;}
+h1.logo{
+font-family:Georgia,"Times New Roman",serif; font-size:clamp(52px,8.5vw,92px); line-height:1.04;
+letter-spacing:2px; margin:8px 0 2px; font-weight:900;
+background:linear-gradient(180deg,#fff3d6 8%,#f5c86b 42%,#ff8a3d 72%,#c2410c 100%);
+-webkit-background-clip:text; background-clip:text; color:transparent;
+filter:drop-shadow(0 6px 22px rgba(255,122,40,.38));
+}
+.subtitle{font-size:17px; color:var(--muted); letter-spacing:4px;}
+.subtitle b{color:var(--gold2); font-weight:600;}
+.showcase{display:flex; justify-content:center; gap:34px; margin:38px auto 6px; perspective:900px;}
+.showcase>.card{width:168px; height:234px; animation:floaty 4.6s ease-in-out infinite;}
+.showcase>.card>.art{height:96px; font-size:60px;}
+.showcase>.card>.cname{font-size:16.5px;}
+.showcase>.card>.cdesc{font-size:12.5px;}
+.showcase>.card:nth-child(1){transform:rotate(-6deg) translateY(12px);}
+.showcase>.card:nth-child(2){animation-delay:-1.5s; z-index:2;}
+.showcase>.card:nth-child(3){transform:rotate(6deg) translateY(12px); animation-delay:-3s;}
+@keyframes floaty{0%,100%{margin-top:0}50%{margin-top:-12px}}
+.rules{
+max-width:760px; margin:34px auto 0; text-align:left; border-radius:16px; padding:18px 24px 14px;
+background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
+backdrop-filter:blur(6px);
+}
+.rules h2{font-family:Georgia,serif; font-size:17px; letter-spacing:3px; color:var(--gold); margin-bottom:10px; text-align:center;}
+.rules ul{list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:7px 26px;}
+.rules li{font-size:14px; line-height:1.55; color:#ecdfca; padding-left:20px; position:relative;}
+.rules li::before{content:"✦"; position:absolute; left:0; color:var(--gold2); font-size:12px; top:2px;}
+.btn-main{
+margin-top:30px; border:none; border-radius:999px; padding:16px 58px;
+font-size:20px; font-weight:900; letter-spacing:4px; color:#2a1402;
+background:linear-gradient(180deg,#ffe3a3,#f5a83d 55%,#e06f14);
+box-shadow:0 12px 34px rgba(255,140,50,.4), inset 0 2px 0 rgba(255,255,255,.65), inset 0 -3px 0 rgba(120,50,0,.45);
+transition:transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-main:hover{transform:translateY(-2px) scale(1.02); box-shadow:0 18px 42px rgba(255,140,50,.55), inset 0 2px 0 rgba(255,255,255,.65), inset 0 -3px 0 rgba(120,50,0,.45);}
+.btn-main:active{transform:translateY(1px);}
+.foot-note{margin-top:16px; font-size:12.5px; color:#9d8b74; letter-spacing:1px;}
+
+/* ---------- 对局屏 ---------- */
+#screen-play{display:grid; grid-template-columns:minmax(0,1fr) 252px; gap:16px; align-items:start;}
+.arena{
+border-radius:20px; padding:14px 18px 16px; position:relative;
+background:
+radial-gradient(700px 300px at 50% 0%, rgba(255,122,40,.16), transparent 65%),
+radial-gradient(700px 300px at 50% 100%, rgba(98,199,255,.12), transparent 65%),
+linear-gradient(180deg, rgba(36,20,58,.88), rgba(18,11,34,.92) 50%, rgba(24,14,44,.88));
+border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.hero-bar{display:flex; align-items:center; gap:14px; min-height:66px;}
+.avatar{
+position:relative; width:62px; height:62px; flex:0 0 auto; border-radius:50%;
+display:grid; place-items:center; font-size:34px; line-height:1;
+background:radial-gradient(circle at 36% 28%, #5b3a86, #241243 68%);
+border:3px solid rgba(245,200,107,.75);
+box-shadow:0 8px 22px rgba(0,0,0,.55), 0 0 18px rgba(255,170,60,.22), inset 0 -8px 14px rgba(0,0,0,.5);
+transition:box-shadow 0.15s ease, transform 0.15s ease;
+}
+.avatar.enemy{background:radial-gradient(circle at 36% 28%, #7a2440, #2a0d1e 68%); border-color:rgba(255,120,120,.8);}
+.avatar>.hero-hp{
+position:absolute; right:-12px; bottom:-8px; min-width:34px; height:34px; padding:0 5px;
+display:grid; place-items:center; font-weight:900; font-size:16px; color:#fff;
+background:radial-gradient(circle at 34% 30%, #ffb3b3, #ef4444 55%, #991b1b);
+border:2px solid rgba(255,255,255,.9); border-radius:50% 8px 50% 50%;
+box-shadow:0 4px 12px rgba(0,0,0,.55); text-shadow:0 1px 2px rgba(0,0,0,.6);
+}
+.avatar.targetable{cursor:pointer; animation:pulseRed 1s ease-in-out infinite;}
+@keyframes pulseRed{
+0%,100%{box-shadow:0 0 0 3px rgba(255,93,93,.0),0 0 22px rgba(255,93,93,.45);}
+50%{box-shadow:0 0 0 5px rgba(255,93,93,.55),0 0 34px rgba(255,93,93,.85); transform:scale(1.05);}
+}
+.hero-meta{min-width:118px;}
+.hero-name{font-family:Georgia,serif; font-size:18px; font-weight:700; letter-spacing:1px;}
+.hero-sub{font-size:12px; color:var(--muted); margin-top:2px;}
+.mana-wrap{margin-left:auto; text-align:right;}
+.mana-label{font-size:12px; letter-spacing:2px; color:#a8dcff;}
+.mana-label b{font-size:16px; color:#eaf7ff;}
+.crystals{display:flex; gap:3px; justify-content:flex-end; margin-top:4px; min-height:15px;}
+.crystal{width:14px; height:14px; transform:rotate(45deg); border-radius:3px;
+background:linear-gradient(135deg,#bfe9ff,#2f9be8 60%,#155e9e);
+box-shadow:0 0 8px rgba(98,199,255,.8); border:1px solid rgba(230,248,255,.9);}
+.crystal.spent{background:#2a2138; box-shadow:none; border-color:rgba(255,255,255,.16);}
+.opp-hand{display:flex; align-items:center; gap:0; margin-left:6px;}
+.card-back{
+width:40px; height:56px; border-radius:7px; margin-left:-14px; display:grid; place-items:center;
+font-size:19px; border:2px solid rgba(245,200,107,.6);
+background:
+radial-gradient(circle at 50% 50%, rgba(255,150,60,.4), transparent 62%),
+repeating-linear-gradient(45deg,#33205a 0 6px,#241243 6px 12px);
+box-shadow:0 6px 14px rgba(0,0,0,.5);
+}
+.card-back:first-child{margin-left:0;}
+.deck-pile{
+margin-left:16px; text-align:center; font-size:11.5px; color:var(--muted); line-height:1.35;
+}
+.deck-pile>.pile{
+width:40px; height:52px; margin:0 auto 2px; border-radius:7px; display:grid; place-items:center; font-size:18px;
+border:2px solid rgba(185,140,255,.55);
+background:repeating-linear-gradient(-45deg,#2c1a4e 0 6px,#1a0f33 6px 12px);
+box-shadow:3px 3px 0 rgba(0,0,0,.45), 6px 6px 0 rgba(0,0,0,.3);
+}
+
+.board{
+min-height:176px; margin-top:8px; border-radius:16px; padding:16px 14px 14px;
+display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap;
+background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,.22));
+border:1px dashed rgba(255,210,150,.2);
+box-shadow:inset 0 10px 26px rgba(0,0,0,.4);
+}
+.board>.empty-hint{color:#8d7a63; font-size:13.5px; letter-spacing:3px;}
+.board>.card{width:112px; height:152px;}
+.board>.card>.art{height:56px; font-size:36px;}
+.board>.card>.cname{font-size:12.5px; padding-left:24px;}
+.board>.card>.cdesc{font-size:10.5px; padding-bottom:14px;}
+.board>.card>.cost{width:28px; height:28px; font-size:14px;}
+.board>.card>.badge{width:29px; height:29px; font-size:15px;}
+.board>.card.ready{cursor:pointer; box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 2px rgba(126,224,138,.75),0 0 20px rgba(126,224,138,.45), inset 0 0 0 3px rgba(0,0,0,.35);}
+.board>.card.ready:hover{transform:translateY(-5px);}
+.board>.card.selected{transform:translateY(-6px);
+box-shadow:0 16px 34px rgba(0,0,0,.6),0 0 0 3px #ffd97a,0 0 30px rgba(255,190,80,.8), inset 0 0 0 3px rgba(0,0,0,.35);}
+.board>.card.targetable{cursor:pointer; animation:pulseCard 1s ease-in-out infinite;}
+@keyframes pulseCard{
+0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 2px rgba(255,93,93,.35),0 0 16px rgba(255,93,93,.4);}
+50%{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 4px rgba(255,93,93,.9),0 0 30px rgba(255,93,93,.85);}
+}
+.board>.card.exhausted{filter:saturate(.45) brightness(.72);}
+.board>.card.sleeping::before{
+content:"💤"; position:absolute; top:26px; right:6px; z-index:4; font-size:15px;
+filter:drop-shadow(0 2px 3px rgba(0,0,0,.7));
+}
+.board>.card.pop{animation:popIn 0.35s cubic-bezier(.2,1.6,.4,1);}
+@keyframes popIn{0%{transform:scale(.4) translateY(26px); opacity:0}100%{transform:scale(1); opacity:1}}
+.shake{animation:shakeX 0.4s ease;}
+@keyframes shakeX{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+
+.divider{display:flex; align-items:center; gap:14px; margin:12px 2px 2px; color:var(--gold);}
+.divider::before,.divider::after{content:""; flex:1; height:1px;
+background:linear-gradient(90deg,transparent,rgba(245,200,107,.55),transparent);}
+.divider>.vs{font-family:Georgia,serif; letter-spacing:4px; font-size:13px; color:#e8cf9f;}
+
+.hand-zone{margin-top:10px;}
+.hand-label{display:flex; align-items:baseline; gap:12px; margin:0 2px 8px;}
+.hand-label>.t{font-size:13px; letter-spacing:3px; color:var(--gold);}
+.hand-label>.hint{font-size:12.5px; color:var(--muted);}
+#playerHand{display:flex; justify-content:center; gap:16px; min-height:200px; padding:10px 6px 12px; flex-wrap:wrap;}
+#playerHand>.card.playable{cursor:pointer;}
+#playerHand>.card.playable:hover{transform:translateY(-14px) scale(1.045); z-index:5;
+box-shadow:0 22px 40px rgba(0,0,0,.65),0 0 24px rgba(255,180,80,.5), inset 0 0 0 3px rgba(0,0,0,.35);}
+#playerHand>.card.unplayable{filter:saturate(.4) brightness(.62);}
+#playerHand>.card.unplayable>.cost{filter:grayscale(.7) brightness(.8);}
+
+.side{display:flex; flex-direction:column; gap:14px; position:sticky; top:16px;}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:var(--shadow); backdrop-filter:blur(6px);}
+.turn-big{font-family:Georgia,serif; font-size:21px; letter-spacing:2px; color:var(--gold);}
+.turn-sub{font-size:13px; color:var(--muted); margin-top:4px; line-height:1.6;}
+.btn-end{
+width:100%; border:none; border-radius:14px; padding:15px 10px; margin-top:14px;
+font-size:17px; font-weight:900; letter-spacing:3px; color:#2a1402;
+background:linear-gradient(180deg,#ffe3a3,#f5a83d 55%,#e06f14);
+box-shadow:0 10px 26px rgba(255,140,50,.35), inset 0 2px 0 rgba(255,255,255,.65);
+transition:transform 0.15s ease, filter 0.15s ease;
+}
+.btn-end:hover:not(:disabled){transform:translateY(-2px);}
+.btn-end:disabled{filter:grayscale(.75) brightness(.65); cursor:not-allowed; box-shadow:none;}
+.btn-ghost{
+width:100%; margin-top:10px; padding:10px; border-radius:12px; font-size:13.5px; letter-spacing:2px;
+color:var(--muted); background:transparent; border:1px solid rgba(255,210,150,.3);
+transition:color 0.15s,border-color 0.15s;
+}
+.btn-ghost:hover{color:var(--text); border-color:rgba(255,210,150,.65);}
+.log-panel h3{font-size:13px; letter-spacing:4px; color:var(--gold); margin-bottom:10px;}
+#log{height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-right:4px;
+scrollbar-width:thin; scrollbar-color:rgba(245,200,107,.4) transparent;}
+#log::-webkit-scrollbar{width:5px;}
+#log::-webkit-scrollbar-thumb{background:rgba(245,200,107,.4); border-radius:3px;}
+.log-line{font-size:12.8px; line-height:1.55; color:#e6d7bf; padding:7px 10px; border-radius:9px;
+background:rgba(255,255,255,.04); border-left:3px solid rgba(245,200,107,.4);}
+.log-line.me{border-left-color:#62c7ff;}
+.log-line.foe{border-left-color:#ff5d5d;}
+.log-line.sys{border-left-color:#b98cff; color:#d9c8f5;}
+.legend{font-size:12px; color:var(--muted); line-height:1.9;}
+.legend b{color:var(--gold);}
+
+#banner{
+position:fixed; left:50%; top:38%; transform:translate(-50%,-50%) scale(.9); z-index:40;
+font-family:Georgia,serif; font-size:44px; font-weight:900; letter-spacing:8px; text-align:center;
+color:#ffe9bd; text-shadow:0 0 34px rgba(255,140,50,.85),0 6px 18px rgba(0,0,0,.8);
+opacity:0; pointer-events:none; transition:opacity 0.25s ease, transform 0.25s ease; white-space:nowrap;
+}
+#banner.show{opacity:1; transform:translate(-50%,-50%) scale(1);}
+.float-num{
+position:fixed; z-index:50; pointer-events:none; font-weight:900; font-size:30px;
+transform:translate(-50%,-50%); text-shadow:0 3px 8px rgba(0,0,0,.85);
+animation:floatUp 1.05s ease-out forwards;
+}
+@keyframes floatUp{0%{opacity:0; margin-top:8px}18%{opacity:1}100%{opacity:0; margin-top:-64px}}
+
+/* ---------- 胜负屏 ---------- */
+#screen-end{text-align:center; padding-top:56px;}
+.end-icon{font-size:104px; line-height:1; filter:drop-shadow(0 14px 34px rgba(255,170,60,.5));
+animation:floaty 3.6s ease-in-out infinite;}
+.end-title{
+font-family:Georgia,serif; font-size:clamp(46px,7.5vw,78px); font-weight:900; letter-spacing:10px; margin:16px 0 6px;
+background:linear-gradient(180deg,#fff3d6,#f5c86b 48%,#ff8a3d);
+-webkit-background-clip:text; background-clip:text; color:transparent;
+filter:drop-shadow(0 6px 22px rgba(255,122,40,.4));
+}
+.end-title.lose{background:linear-gradient(180deg,#e8e2f5,#9d8fc4 55%,#5b4a86);
+-webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 6px 22px rgba(124,58,237,.45));}
+.end-sub{font-size:16.5px; color:var(--muted); letter-spacing:2px;}
+.end-stats{
+display:flex; justify-content:center; gap:16px; margin:36px auto 4px; flex-wrap:wrap;
+}
+.stat-box{min-width:138px; padding:16px 18px; border-radius:16px; background:var(--panel);
+border:1px solid var(--line); box-shadow:var(--shadow);}
+.stat-box>.v{font-family:Georgia,serif; font-size:32px; font-weight:900; color:var(--gold);}
+.stat-box>.k{font-size:12px; letter-spacing:3px; color:var(--muted); margin-top:4px;}
+.end-btns{display:flex; justify-content:center; gap:18px; margin-top:34px; flex-wrap:wrap;}
+.end-btns>.btn-main{margin-top:0;}
+.btn-outline{
+border-radius:999px; padding:16px 40px; font-size:17px; font-weight:700; letter-spacing:3px;
+color:var(--gold); background:rgba(28,18,44,.7); border:1.5px solid rgba(245,200,107,.55);
+transition:transform 0.15s ease, background 0.15s ease;
+}
+.btn-outline:hover{transform:translateY(-2px); background:rgba(58,36,86,.8);}
+
+@media (max-width:960px){
+#screen-play{grid-template-columns:1fr;}
+.side{position:static;}
+#log{height:180px;}
+.showcase{gap:16px;}
+.showcase>.card{width:138px; height:196px;}
+.rules ul{grid-template-columns:1fr;}
+.hero-meta{min-width:0;}
+.opp-hand{display:none;}
+}
+.card>*{flex-shrink:0;}
+.card>.cdesc{flex:1 1 auto; min-height:0; overflow:hidden;}
+</style>
+</head>
+<body>
+<canvas id="embers"></canvas>
+
+<div id="app">
+
+<!-- ======== 标题屏 ======== -->
+<section id="screen-title">
+<div class="eyebrow">A Duel of Ashes &amp; Ember</div>
+<h1 class="logo">Emberfall Duel</h1>
+<div class="subtitle">余 烬 决 斗 · <b>燃尽对手的 30 点生命</b></div>
+
+<div class="showcase" id="showcase"></div>
+
+<div class="rules">
+<h2>⚔ 决 斗 规 则 ⚔</h2>
+<ul>
+<li>双方英雄各 <b>30</b> 点生命，先将对手生命降至 0 者胜。</li>
+<li>每回合开始法力上限 <b>+1</b>（最高 10）并补满，同时抽 1 张牌。</li>
+<li>点击手牌即可打出：召唤生物，或释放伤害 / 治疗法术。</li>
+<li>生物下回合才能攻击，带 <span class="kw">冲锋</span> 的可立即进攻。</li>
+<li>点选己方生物，再点敌方生物或敌方头像发起攻击。</li>
+<li>带 <span class="kw">守护</span> 的生物在场时，必须先攻击它。</li>
+</ul>
+</div>
+
+<button class="btn-main" id="btnStart">开 始 决 斗</button>
+<div class="foot-note">原创单文件卡牌游戏 · 无需联网 · 对手由 AI 操控</div>
+</section>
+
+<!-- ======== 对局屏 ======== -->
+<section id="screen-play" class="hidden">
+<div class="arena" id="arena">
+<!-- 对手 -->
+<div class="hero-bar">
+<div class="avatar enemy" id="enemyAvatar" title="敌方英雄">👹<span class="hero-hp" id="enemyHp">30</span></div>
+<div class="hero-meta">
+<div class="hero-name">灰烬魔君 · AI</div>
+<div class="hero-sub" id="enemySub">手牌 4 · 牌库 20</div>
+</div>
+<div class="opp-hand" id="enemyHand"></div>
+<div class="deck-pile"><div class="pile">🂠</div><span id="enemyDeck">牌库 20</span></div>
+<div class="mana-wrap">
+<div class="mana-label">法力 <b id="enemyManaText">0/0</b></div>
+<div class="crystals" id="enemyCrystals"></div>
+</div>
+</div>
+
+<div class="board" id="enemyBoard"></div>
+
+<div class="divider"><span class="vs">✦ EMBERFALL ✦</span></div>
+
+<div class="board" id="playerBoard"></div>
+
+<!-- 玩家 -->
+<div class="hero-bar" style="margin-top:10px;">
+<div class="avatar" id="playerAvatar" title="你的英雄">🧙<span class="hero-hp" id="playerHp">30</span></div>
+<div class="hero-meta">
+<div class="hero-name">余烬法师 · 你</div>
+<div class="hero-sub" id="playerSub">手牌 4 · 牌库 20</div>
+</div>
+<div class="deck-pile"><div class="pile">🂠</div><span id="playerDeck">牌库 20</span></div>
+<div class="mana-wrap">
+<div class="mana-label">法力 <b id="playerManaText">1/1</b></div>
+<div class="crystals" id="playerCrystals"></div>
+</div>
+</div>
+
+<div class="hand-zone">
+<div class="hand-label">
+<span class="t">你的手牌</span>
+<span class="hint" id="hint">点击手牌出牌 · 点选绿色光圈生物再点目标攻击</span>
+</div>
+<div id="playerHand"></div>
+</div>
+</div>
+
+<aside class="side">
+<div class="panel">
+<div class="turn-big" id="turnText">第 1 回合</div>
+<div class="turn-sub" id="turnSub">你的回合 — 打出卡牌，指挥生物进攻。</div>
+<button class="btn-end" id="btnEndTurn">结 束 回 合</button>
+<button class="btn-ghost" id="btnRestart">↻ 重新开始一局</button>
+</div>
+<div class="panel log-panel">
+<h3>战 斗 日 志</h3>
+<div id="log"></div>
+</div>
+<div class="panel legend">
+<b>冲锋</b>：召唤当回合即可攻击<br>
+<b>守护</b>：敌方必须先攻击它<br>
+<b>绿色光圈</b>：本回合可攻击<br>
+<b>红色光圈</b>：当前可选目标
+</div>
+</aside>
+</section>
+
+<!-- ======== 胜负屏 ======== -->
+<section id="screen-end" class="hidden">
+<div class="end-icon" id="endIcon">🏆</div>
+<div class="end-title" id="endTitle">胜 利</div>
+<div class="end-sub" id="endSub">灰烬魔君在余烬中倒下，决斗场为你燃起凯旋之火。</div>
+<div class="end-stats">
+<div class="stat-box"><div class="v" id="statTurns">9</div><div class="k">决 斗 回 合</div></div>
+<div class="stat-box"><div class="v" id="statHp">14</div><div class="k">剩 余 生 命</div></div>
+<div class="stat-box"><div class="v" id="statDmg">31</div><div class="k">造 成 伤 害</div></div>
+<div class="stat-box"><div class="v" id="statPlayed">12</div><div class="k">打 出 卡 牌</div></div>
+</div>
+<div class="end-btns">
+<button class="btn-main" id="btnAgain">再 来 一 局</button>
+<button class="btn-outline" id="btnToTitle">回到标题</button>
+</div>
+</section>
+</div>
+
+<div id="banner"></div>
+
+<script>
+"use strict";
+/* ================= 卡牌池（全部原创） ================= */
+const DEFS = {
+imp: {name:"余烬小鬼", emoji:"👺", type:"creature", cost:1, atk:2, hp:1, rarity:"common", kw:["charge"], desc:"<span class='kw'>冲锋</span>。它从灰烬里跳出来，迫不及待。"},
+sprite: {name:"火花精灵", emoji:"🧚", type:"creature", cost:1, atk:1, hp:2, rarity:"common", kw:[], desc:"小小的火花，也能点燃整片夜空。"},
+wolf: {name:"灰烬巨狼", emoji:"🐺", type:"creature", cost:2, atk:3, hp:2, rarity:"common", kw:[], desc:"它在焚林中长大，獠牙沾着炭火。"},
+acolyte: {name:"烬火侍僧", emoji:"🕯️", type:"creature", cost:2, atk:2, hp:3, rarity:"common", kw:[], desc:"日夜守着不灭的余烬之火。"},
+golem: {name:"熔岩傀儡", emoji:"🗿", type:"creature", cost:3, atk:2, hp:5, rarity:"rare", kw:["guard"], desc:"<span class='kw'>守护</span>。熔岩为心，顽石为躯。"},
+serpent: {name:"沼焰毒蛇", emoji:"🐍", type:"creature", cost:3, atk:4, hp:2, rarity:"rare", kw:[], desc:"它的毒液在黑暗中微微发光。"},
+knight: {name:"灰烬骑士", emoji:"♞", type:"creature", cost:4, atk:3, hp:5, rarity:"rare", kw:["guard"], desc:"<span class='kw'>守护</span>。誓言已成灰，盾仍未倒。"},
+brute: {name:"炭火蛮兽", emoji:"👹", type:"creature", cost:4, atk:5, hp:3, rarity:"common", kw:[], desc:"别挡它的路，它正烧得旺。"},
+phoenix: {name:"不熄凤凰", emoji:"🦅", type:"creature", cost:5, atk:5, hp:4, rarity:"epic", kw:["charge"], desc:"<span class='kw'>冲锋</span>。每一次坠落，都是重生。"},
+warlock: {name:"余烬术士", emoji:"🔮", type:"creature", cost:5, atk:4, hp:6, rarity:"epic", kw:[], desc:"他把余烬炼成了预言。"},
+dragon: {name:"焚天巨龙", emoji:"🐉", type:"creature", cost:7, atk:8, hp:8, rarity:"legend", kw:[], desc:"它展翅时，天空也开始燃烧。"},
+titan: {name:"熔核泰坦", emoji:"🌋", type:"creature", cost:8, atk:7, hp:10, rarity:"legend", kw:["guard"], desc:"<span class='kw'>守护</span>。大地的心跳，沉重如雷。"},
+bolt: {name:"余烬箭", emoji:"🏹", type:"spell", cost:2, rarity:"common", effect:"bolt", amount:3, desc:"对敌方英雄造成 3 点伤害。"},
+fireball: {name:"爆裂火球", emoji:"☄️", type:"spell", cost:4, rarity:"rare", effect:"bolt", amount:6, desc:"对敌方英雄造成 6 点伤害。"},
+inferno: {name:"炼狱新星", emoji:"💥", type:"spell", cost:5, rarity:"epic", effect:"aoe", amount:2, desc:"对所有敌方生物造成 2 点伤害。"},
+renewal: {name:"灰烬复苏", emoji:"🌿", type:"spell", cost:3, rarity:"rare", effect:"heal", amount:7, desc:"为你的英雄恢复 7 点生命。"},
+insight: {name:"火光洞见", emoji:"📜", type:"spell", cost:2, rarity:"common", effect:"draw", amount:2, desc:"抽 2 张牌。"},
+};
+const DECK_RECIPE = ["imp","imp","sprite","wolf","wolf","acolyte","acolyte","bolt","insight",
+"golem","golem","serpent","serpent","knight","brute","brute","renewal","fireball",
+"phoenix","warlock","inferno","dragon","titan","bolt"];
+const SHOWCASE = ["phoenix","dragon","fireball"];
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let seed = parseInt(params.get("seed") || "0", 10);
+if (!seed) seed = (Math.random() * 1e9) | 0;
+let rngState = seed >>> 0;
+function rng(){ rngState |= 0; rngState = rngState + 0x6D2B79F5 | 0;
+let t = Math.imul(rngState ^ rngState >>> 15, 1 | rngState);
+t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+return ((t ^ t >>> 14) >>> 0) / 4294967296;}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=(rng()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]];} return a;}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let uidCounter = 1;
+function makeCard(id, over){
+const d = DEFS[id];
+const c = Object.assign({}, d, {id, uid: uidCounter++, hpNow: d.hp || 0, canAttack:false, justPlayed:false});
+if (over) Object.assign(c, over);
+return c;
+}
+function buildDeck(){ return shuffle(DECK_RECIPE.map(id => makeCard(id)));}
+
+/* ================= 游戏状态 ================= */
+let G = null, gameToken = 0;
+function blankSide(){ return {hp:30, mana:0, manaMax:0, deck:[], hand:[], board:[], fatigue:0};}
+function newState(){
+return { player: blankSide(), enemy: blankSide(), turn:1, phase:"player",
+selected:null, busy:false, over:false, winner:null,
+stats:{dmgDealt:0, played:0}, log:[]};
+}
+function log(msg, cls){ G.log.unshift({msg, cls: cls || ""}); if (G.log.length > 40) G.log.pop();}
+function sideName(s){ return s === "player"? "你": "灰烬魔君";}
+function other(s){ return s === "player"? "enemy": "player";}
+
+/* ================= 渲染 ================= */
+function cardHTML(c, extraCls){
+const isSpell = c.type === "spell";
+const typeTxt = isSpell? "法 术": "生 物";
+const badges = isSpell
+? `<span class="badge atk">✦</span><span class="badge hp">✦</span>`
+: `<span class="badge atk" title="攻击">${c.atk}</span>
+<span class="badge hp ${c.hpNow < c.hp? "hurt": ""}" title="生命">${c.hpNow}</span>`;
+return `<div class="card rarity-${c.rarity} ${isSpell? "spell": ""} ${extraCls || ""}" data-uid="${c.uid}">
+<span class="cost" title="法力费用">${c.cost}</span>
+<div class="cname">${c.name}</div>
+<div class="art">${c.emoji}</div>
+<div class="ctype">— ${typeTxt} —</div>
+<div class="cdesc">${c.desc}</div>
+${badges}
+</div>`;
+}
+function crystalsHTML(side){
+let h = "";
+for (let i = 0; i < side.manaMax; i++)
+h += `<span class="crystal ${i < side.mana? "": "spent"}"></span>`;
+return h || `<span style="font-size:11px;color:#8d7a63">—</span>`;
+}
+function render(){
+if (!G) return;
+const P = G.player, E = G.enemy;
+$("playerHp").textContent = Math.max(0, P.hp);
+$("enemyHp").textContent = Math.max(0, E.hp);
+$("playerManaText").textContent = `${P.mana}/${P.manaMax}`;
+$("enemyManaText").textContent = `${E.mana}/${E.manaMax}`;
+$("playerCrystals").innerHTML = crystalsHTML(P);
+$("enemyCrystals").innerHTML = crystalsHTML(E);
+$("playerSub").textContent = `手牌 ${P.hand.length} · 牌库 ${P.deck.length}`;
+$("enemySub").textContent = `手牌 ${E.hand.length} · 牌库 ${E.deck.length}`;
+$("playerDeck").textContent = `牌库 ${P.deck.length}`;
+$("enemyDeck").textContent = `牌库 ${E.deck.length}`;
+$("enemyHand").innerHTML = E.hand.map(() => `<div class="card-back">🔥</div>`).join("");
+
+const sel = G.selected;
+const foeGuards = E.board.filter(c => (c.kw || []).includes("guard"));
+$("enemyBoard").innerHTML = E.board.length
+? E.board.map(c => {
+let cls = "";
+if (sel && (foeGuards.length === 0 || foeGuards.includes(c))) cls = "targetable";
+if (!c.canAttack && G.phase === "enemy") cls += " exhausted";
+if (c.justPlayed) cls += " pop";
+return cardHTML(c, cls);
+}).join("")
+: `<div class="empty-hint">敌 方 战 场 · 空 无 一 物</div>`;
+$("playerBoard").innerHTML = P.board.length
+? P.board.map(c => {
+let cls = "";
+if (c.uid === sel) cls = "selected";
+else if (c.canAttack && G.phase === "player" &&!G.busy) cls = "ready";
+else if (!c.canAttack) cls = "exhausted" + (c.sleeping? " sleeping": "");
+if (c.justPlayed) cls += " pop";
+return cardHTML(c, cls);
+}).join("")
+: `<div class="empty-hint">你 的 战 场 · 召 唤 生 物 迎 战</div>`;
+
+$("playerHand").innerHTML = P.hand.length
+? P.hand.map(c => cardHTML(c, (!G.busy && G.phase === "player" && c.cost <= P.mana &&
+(c.type!== "creature" || P.board.length < 7))? "playable": "unplayable")).join("")
+: `<div class="empty-hint" style="color:#8d7a63;letter-spacing:3px;align-self:center">手 牌 已 空</div>`;
+
+$("enemyAvatar").classList.toggle("targetable",!!sel && foeGuards.length === 0 &&!G.over);
+$("turnText").textContent = `第 ${G.turn} 回合`;
+$("turnSub").textContent = G.over? "决斗已结束。"
+: G.phase === "player"? "你的回合 — 打出卡牌，指挥生物进攻。"
+: "灰烬魔君的回合 — 它正在行动…";
+$("btnEndTurn").disabled = G.busy || G.phase!== "player" || G.over;
+$("btnEndTurn").textContent = G.phase === "player"? "结 束 回 合": "对 手 回 合 中";
+$("hint").textContent = G.over? "决斗结束"
+: sel? "已选中攻击者 — 点击红色光圈的敌方生物或敌方头像完成攻击，再点一次取消"
+: G.phase === "player"? "点击手牌出牌 · 点选绿色光圈生物再点目标攻击"
+: "等待灰烬魔君行动…";
+$("log").innerHTML = G.log.map(l => `<div class="log-line ${l.cls}">${l.msg}</div>`).join("");
+P.board.concat(E.board).forEach(c => c.justPlayed = false);
+}
+function showScreen(name){
+["title","play","end"].forEach(s => $("screen-" + s).classList.toggle("hidden", s!== name));
+window.scrollTo(0, 0);
+}
+let bannerTimer = null;
+function banner(text){
+const b = $("banner"); b.textContent = text; b.classList.add("show");
+clearTimeout(bannerTimer);
+bannerTimer = setTimeout(() => b.classList.remove("show"), 1100);
+}
+function floatNum(el, text, color){
+if (!el) return;
+const r = el.getBoundingClientRect();
+const d = document.createElement("div");
+d.className = "float-num"; d.textContent = text; d.style.color = color;
+d.style.left = (r.left + r.width / 2) + "px";
+d.style.top = (r.top + r.height / 2) + "px";
+document.body.appendChild(d);
+setTimeout(() => d.remove(), 1100);
+}
+function shakeEl(el){ if (!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");}
+function heroEl(side){ return $(side === "player"? "playerAvatar": "enemyAvatar");}
+function boardCardEl(uid){ return document.querySelector(`.board>.card[data-uid="${uid}"]`);}
+
+/* ================= 核心规则 ================= */
+function drawCards(side, n){
+const S = G[side];
+for (let i = 0; i < n; i++){
+if (S.deck.length === 0){
+S.fatigue++; S.hp -= S.fatigue;
+log(`🩸 ${sideName(side)}牌库已空，受到 ${S.fatigue} 点疲劳伤害！`, "sys");
+floatNum(heroEl(side), "-" + S.fatigue, "#ff5d5d");
+} else if (S.hand.length >= 10){
+const burnt = S.deck.pop();
+log(`🔥 ${sideName(side)}手牌已满，「${burnt.name}」被烧毁。`, "sys");
+} else {
+S.hand.push(S.deck.pop());
+}
+}
+}
+function sweepDeaths(){
+["player","enemy"].forEach(s => {
+const dead = G[s].board.filter(c => c.hpNow <= 0);
+dead.forEach(c => log(`💀 「${c.name}」倒在了灰烬之中。`, s === "player"? "me": "foe"));
+G[s].board = G[s].board.filter(c => c.hpNow > 0);
+if (G.selected && dead.some(c => c.uid === G.selected)) G.selected = null;
+});
+}
+function damageHero(side, amount, sourceSide){
+G[side].hp -= amount;
+if (sourceSide === "player" && side === "enemy") G.stats.dmgDealt += amount;
+floatNum(heroEl(side), "-" + amount, "#ff6b6b");
+shakeEl(heroEl(side));
+}
+function checkEnd(){
+if (G.over) return true;
+if (G.enemy.hp <= 0 || G.player.hp <= 0){
+G.over = true; G.busy = false; G.selected = null;
+G.winner = G.enemy.hp <= 0? "player": "enemy";
+log(G.winner === "player"? "🏆 灰烬魔君倒下，你赢得了决斗！": "☠️ 你倒在了余烬之中…", "sys");
+render();
+setTimeout(showEnd, 900);
+return true;
+}
+return false;
+}
+function playCard(side, handIdx){
+const S = G[side], foe = other(side);
+const card = S.hand[handIdx];
+if (!card || card.cost > S.mana) return false;
+if (card.type === "creature" && S.board.length >= 7) return false;
+S.mana -= card.cost;
+S.hand.splice(handIdx, 1);
+if (side === "player") G.stats.played++;
+const cls = side === "player"? "me": "foe";
+if (card.type === "creature"){
+card.canAttack = (card.kw || []).includes("charge");
+card.sleeping =!card.canAttack;
+card.justPlayed = true;
+S.board.push(card);
+log(`${card.emoji} ${sideName(side)}召唤了「${card.name}」（${card.atk}/${card.hpNow}）${card.canAttack? "，冲锋！": "。"}`, cls);
+} else {
+log(`${card.emoji} ${sideName(side)}释放「${card.name}」！`, cls);
+if (card.effect === "bolt"){
+damageHero(foe, card.amount, side);
+log(`☄️ ${sideName(foe)}受到 ${card.amount} 点伤害（生命 ${Math.max(0, G[foe].hp)}）。`, cls);
+} else if (card.effect === "aoe"){
+G[foe].board.forEach(c => { c.hpNow -= card.amount; floatNum(boardCardEl(c.uid), "-" + card.amount, "#ff6b6b");});
+log(`💥 炼狱新星席卷敌方战场，全体生物 -${card.amount} 生命。`, cls);
+sweepDeaths();
+} else if (card.effect === "heal"){
+const before = G[side].hp;
+G[side].hp = Math.min(30, G[side].hp + card.amount);
+floatNum(heroEl(side), "+" + (G[side].hp - before), "#7ee08a");
+log(`🌿 ${sideName(side)}恢复 ${G[side].hp - before} 点生命（${G[side].hp}/30）。`, cls);
+} else if (card.effect === "draw"){
+drawCards(side, card.amount);
+log(`📜 ${sideName(side)}抽了 ${card.amount} 张牌。`, cls);
+}
+}
+render();
+checkEnd();
+return true;
+}
+function doAttack(side, attackerUid, target){ /* target: {hero:true} | {uid} */
+const foe = other(side);
+const atk = G[side].board.find(c => c.uid === attackerUid);
+if (!atk ||!atk.canAttack || G.over) return false;
+atk.canAttack = false; atk.sleeping = false;
+const cls = side === "player"? "me": "foe";
+if (target.hero){
+log(`⚔️ 「${atk.name}」直扑${sideName(foe)}，造成 ${atk.atk} 点伤害！`, cls);
+if (side === "player") G.stats.dmgDealt += atk.atk;
+damageHero(foe, atk.atk, null);
+} else {
+const def = G[foe].board.find(c => c.uid === target.uid);
+if (!def) return false;
+log(`⚔️ 「${atk.name}」（${atk.atk}/${atk.hpNow}）攻击「${def.name}」（${def.atk}/${def.hpNow}）。`, cls);
+def.hpNow -= atk.atk; atk.hpNow -= def.atk;
+floatNum(boardCardEl(def.uid), "-" + atk.atk, "#ff6b6b");
+floatNum(boardCardEl(atk.uid), "-" + def.atk, "#ffb35c");
+shakeEl(boardCardEl(def.uid)); shakeEl(boardCardEl(atk.uid));
+sweepDeaths();
+}
+if (G.selected === attackerUid) G.selected = null;
+render();
+checkEnd();
+return true;
+}
+function startTurn(side){
+const S = G[side];
+S.manaMax = Math.min(10, S.manaMax + 1);
+S.mana = S.manaMax;
+S.board.forEach(c => { c.canAttack = true; c.sleeping = false;});
+drawCards(side, 1);
+}
+
+/* ================= AI ================= */
+function aiChooseCard(){
+const E = G.enemy, P = G.player;
+let best = -1, bestScore = 0;
+E.hand.forEach((c, i) => {
+if (c.cost > E.mana) return;
+let score = 0;
+if (c.type === "creature"){
+if (E.board.length >= 7) return;
+score = c.cost * 2 + c.atk + c.hp * 0.6 + ((c.kw || []).includes("charge")? 2: 0);
+} else if (c.effect === "bolt"){
+score = P.hp <= c.amount? 100: (P.hp <= 14? 9: 3.5);
+} else if (c.effect === "aoe"){
+const kills = P.board.filter(x => x.hpNow <= c.amount).length;
+score = P.board.length >= 2? 4 + kills * 4: 0;
+} else if (c.effect === "heal"){
+score = E.hp <= 16? 10: (E.hp <= 22? 4: 0);
+} else if (c.effect === "draw"){
+score = E.hand.length <= 4? 6: 2.5;
+}
+score += rng() * 0.8;
+if (score > bestScore){ bestScore = score; best = i;}
+});
+return bestScore > 1? best: -1;
+}
+function aiChooseTarget(atk){
+const P = G.player;
+const guards = P.board.filter(c => (c.kw || []).includes("guard"));
+const pool = guards.length? guards: P.board;
+if (!guards.length && atk.atk >= P.hp) return {hero:true}; // 斩杀
+if (!guards.length && P.board.length === 0) return {hero:true};
+/* 优先有利交换：能击杀且存活，或击杀高攻生物 */
+let best = null, bestScore = -Infinity;
+pool.forEach(def => {
+let s = 0;
+if (atk.atk >= def.hpNow) s += 6 + def.atk * 1.6; // 能击杀
+if (def.atk < atk.hpNow) s += 4; // 自己存活
+if (def.atk >= atk.hpNow && atk.atk < def.hpNow) s -= 7; // 白送
+s += def.atk * 0.5 - def.hpNow * 0.2 + rng() * 1.5;
+if (s > bestScore){ bestScore = s; best = def;}
+});
+if (!guards.length && bestScore < 3.2 && rng() < 0.72) return {hero:true}; // 多数打脸
+return best? {uid: best.uid}: {hero:true};
+}
+async function aiTurn(token){
+await sleep(750);
+if (token!== gameToken || G.over) return;
+startTurn("enemy");
+log(`👹 灰烬魔君的回合（法力 ${G.enemy.manaMax}），抽 1 张牌。`, "foe");
+render(); checkEnd();
+if (G.over) return;
+await sleep(650);
+let guard = 0;
+while (guard++ < 12){
+if (token!== gameToken || G.over) return;
+const idx = aiChooseCard();
+if (idx < 0) break;
+playCard("enemy", idx);
+if (G.over) return;
+await sleep(720);
+}
+const attackers = G.enemy.board.filter(c => c.canAttack).map(c => c.uid);
+for (const uid of attackers){
+if (token!== gameToken || G.over) return;
+const atk = G.enemy.board.find(c => c.uid === uid);
+if (!atk ||!atk.canAttack) continue;
+doAttack("enemy", uid, aiChooseTarget(atk));
+if (G.over) return;
+await sleep(720);
+}
+if (token!== gameToken || G.over) return;
+G.turn++; G.phase = "player"; G.busy = false;
+startTurn("player");
+log(`🧙 第 ${G.turn} 回合，你的法力提升至 ${G.player.manaMax}，抽 1 张牌。`, "me");
+banner("你 的 回 合");
+render(); checkEnd();
+}
+
+/* ================= 流程 ================= */
+function newGame(){
+gameToken++;
+rngState = (seed + gameToken * 7919) >>> 0;
+G = newState();
+G.player.deck = buildDeck();
+G.enemy.deck = buildDeck();
+drawCards("player", 4);
+drawCards("enemy", 4);
+G.player.manaMax = 1; G.player.mana = 1;
+log("🔥 决斗开始！你先手，法力 1 点。点击手牌打出你的第一张牌。", "sys");
+log("👹 灰烬魔君在对面虎视眈眈（30 点生命）。", "foe");
+showScreen("play");
+render();
+banner("决 斗 开 始");
+}
+function showEnd(){
+const win = G.winner === "player";
+$("endIcon").textContent = win? "🏆": "💀";
+const t = $("endTitle");
+t.textContent = win? "胜 利": "败 北";
+t.classList.toggle("lose",!win);
+$("endSub").textContent = win
+? "灰烬魔君在余烬中倒下，决斗场为你燃起凯旋之火。"
+: "余烬熄灭了……但灰烬之下，总有火种等待重燃。";
+$("statTurns").textContent = G.turn;
+$("statHp").textContent = Math.max(0, G.player.hp);
+$("statDmg").textContent = G.stats.dmgDealt;
+$("statPlayed").textContent = G.stats.played;
+showScreen("end");
+}
+
+/* ================= 截图摆拍状态 ================= */
+function posePlay(){
+gameToken++;
+G = newState();
+G.turn = 6; G.phase = "player"; G.busy = false;
+G.player.hp = 22; G.enemy.hp = 19;
+G.player.manaMax = 6; G.player.mana = 4;
+G.enemy.manaMax = 6; G.enemy.mana = 2;
+G.player.deck = Array.from({length:12}, () => makeCard("wolf"));
+G.enemy.deck = Array.from({length:11}, () => makeCard("wolf"));
+G.enemy.hand = [makeCard("brute"), makeCard("bolt"), makeCard("golem")];
+G.player.board = [
+makeCard("wolf", {canAttack:true}),
+makeCard("golem", {hpNow:4, canAttack:false}),
+makeCard("phoenix", {canAttack:true}),
+];
+G.enemy.board = [
+makeCard("brute", {hpNow:3, canAttack:false}),
+makeCard("serpent", {hpNow:2, canAttack:false}),
+makeCard("warlock", {hpNow:5, canAttack:false}),
+];
+G.player.hand = [makeCard("imp"), makeCard("fireball"), makeCard("renewal"), makeCard("dragon")];
+G.selected = G.player.board[2].uid;
+G.stats = {dmgDealt:11, played:7};
+log("🦅 「不熄凤凰」蓄势待发 — 点击红色光圈目标发起攻击。", "me");
+log("👹 灰烬魔君召唤了「余烬术士」（4/6）。", "foe");
+log("⚔️ 「灰烬巨狼」攻击「沼焰毒蛇」，毒蛇生命降至 2。", "me");
+log("☄️ 灰烬魔君释放「余烬箭」，你受到 3 点伤害。", "foe");
+log("🧙 第 6 回合，你的法力提升至 6，抽 1 张牌。", "sys");
+showScreen("play");
+render();
+}
+function poseEnd(){
+gameToken++;
+G = newState();
+G.turn = 9; G.over = true; G.winner = "player";
+G.player.hp = 14; G.enemy.hp = 0;
+G.stats = {dmgDealt:31, played:12};
+showEnd();
+}
+
+/* ================= 交互 ================= */
+$("btnStart").addEventListener("click", newGame);
+$("btnAgain").addEventListener("click", newGame);
+$("btnRestart").addEventListener("click", newGame);
+$("btnToTitle").addEventListener("click", () => { gameToken++; showScreen("title");});
+$("btnEndTurn").addEventListener("click", () => {
+if (!G || G.busy || G.phase!== "player" || G.over) return;
+G.selected = null; G.phase = "enemy"; G.busy = true;
+log("⏭️ 你结束了回合。", "me");
+banner("对 手 回 合");
+render();
+aiTurn(gameToken);
+});
+$("playerHand").addEventListener("click", e => {
+const el = e.target.closest(".card"); if (!el ||!G) return;
+if (G.busy || G.phase!== "player" || G.over) return;
+const idx = G.player.hand.findIndex(c => c.uid == el.dataset.uid);
+if (idx < 0) return;
+const card = G.player.hand[idx];
+if (card.cost > G.player.mana){ log(`💧 法力不足：「${card.name}」需要 ${card.cost} 点法力。`, "sys"); render(); return;}
+if (card.type === "creature" && G.player.board.length >= 7){ log("🚫 战场已满（最多 7 个生物）。", "sys"); render(); return;}
+G.selected = null;
+playCard("player", idx);
+});
+$("playerBoard").addEventListener("click", e => {
+const el = e.target.closest(".card"); if (!el ||!G) return;
+if (G.busy || G.phase!== "player" || G.over) return;
+const c = G.player.board.find(x => x.uid == el.dataset.uid);
+if (!c) return;
+if (!c.canAttack){
+log(c.sleeping? `💤 「${c.name}」刚被召唤，下回合才能攻击。`: `⏳ 「${c.name}」本回合已经攻击过了。`, "sys");
+render(); return;
+}
+G.selected = (G.selected === c.uid)? null: c.uid;
+render();
+});
+$("enemyBoard").addEventListener("click", e => {
+const el = e.target.closest(".card"); if (!el ||!G ||!G.selected) return;
+if (G.busy || G.phase!== "player" || G.over) return;
+const def = G.enemy.board.find(x => x.uid == el.dataset.uid);
+if (!def) return;
+const guards = G.enemy.board.filter(c => (c.kw || []).includes("guard"));
+if (guards.length &&!guards.includes(def)){
+log("🛡️ 敌方有「守护」生物，必须先攻击它！", "sys"); render(); return;
+}
+doAttack("player", G.selected, {uid: def.uid});
+});
+$("enemyAvatar").addEventListener("click", () => {
+if (!G ||!G.selected || G.busy || G.phase!== "player" || G.over) return;
+const guards = G.enemy.board.filter(c => (c.kw || []).includes("guard"));
+if (guards.length){ log("🛡️ 敌方有「守护」生物，必须先攻击它！", "sys"); render(); return;}
+doAttack("player", G.selected, {hero:true});
+});
+
+/* ================= 余烬粒子 ================= */
+(function embers(){
+const cv = $("embers"), ctx = cv.getContext("2d");
+let W, H, parts = [];
+function resize(){
+W = cv.width = innerWidth; H = cv.height = innerHeight;
+const n = Math.min(90, Math.max(40, (W * H / 22000) | 0));
+parts = Array.from({length:n}, () => spawn(true));
+}
+function spawn(anywhere){
+return { x: Math.random() * W, y: anywhere? Math.random() * H: H + 8,
+r: 0.8 + Math.random() * 2.4, vy: -(0.25 + Math.random() * 0.85),
+vx: (Math.random() - 0.5) * 0.35, ph: Math.random() * Math.PI * 2,
+hue: 18 + Math.random() * 26};
+}
+let t = 0;
+function tick(){
+t += 0.016;
+ctx.clearRect(0, 0, W, H);
+for (let p of parts){
+p.y += p.vy; p.x += p.vx + Math.sin(t * 1.6 + p.ph) * 0.28;
+if (p.y < -10 || p.x < -10 || p.x > W + 10) Object.assign(p, spawn(false));
+const flicker = 0.55 + 0.45 * Math.sin(t * 3.2 + p.ph * 3);
+const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4.2);
+g.addColorStop(0, `hsla(${p.hue},100%,72%,${0.85 * flicker})`);
+g.addColorStop(0.4, `hsla(${p.hue},100%,55%,${0.35 * flicker})`);
+g.addColorStop(1, "hsla(20,100%,50%,0)");
+ctx.fillStyle = g;
+ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4.2, 0, Math.PI * 2); ctx.fill();
+}
+requestAnimationFrame(tick);
+}
+addEventListener("resize", resize);
+resize(); tick();
+})();
+
+/* ================= 启动 ================= */
+$("showcase").innerHTML = SHOWCASE.map(id => cardHTML(makeCard(id))).join("");
+const shot = params.get("shot");
+if (shot === "play") posePlay();
+else if (shot === "end") poseEnd();
+else showScreen("title"); /* shot=start 或默认：标题屏 */
+</script>
+</body>
+</html>
